@@ -1,0 +1,33 @@
+{
+  "bands": {
+    "low": {
+      "n": 1057,
+      "default_rate": 0.0956,
+      "precision": 0.8791,
+      "recall": 0.7921,
+      "approval_rate": 0.9139,
+      "flag_rate": 0.0861
+    },
+    "mid": {
+      "n": 1601,
+      "default_rate": 0.1018,
+      "precision": 0.8889,
+      "recall": 0.8344,
+      "approval_rate": 0.9044,
+      "flag_rate": 0.0956
+    },
+    "high": {
+      "n": 342,
+      "default_rate": 0.0906,
+      "precision": 0.8889,
+      "recall": 0.7742,
+      "approval_rate": 0.9211,
+      "flag_rate": 0.0789
+    }
+  },
+  "note": "income_band is derived from annual_income for analysis only; it is never a model feature.",
+  "max_precision_gap": 0.0098,
+  "max_recall_gap": 0.0602,
+  "tolerance": 0.1,
+  "within_tolerance": true
+}

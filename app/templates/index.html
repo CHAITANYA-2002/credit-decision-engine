@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CreditLens — ML Credit Scoring &amp; Loan Decisioning</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">CL</div>
+        <div>
+          <div class="brand-name">CreditLens</div>
+          <div class="brand-sub">Loan Decisioning</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#new" class="nav-link" data-view="new">
+          <span class="nav-icon">✦</span> New Application
+        </a>
+        <a href="#queue" class="nav-link" data-view="queue">
+          <span class="nav-icon">☰</span> Applications Queue
+        </a>
+        <a href="#metrics" class="nav-link" data-view="metrics">
+          <span class="nav-icon">◔</span> Model Metrics
+        </a>
+        <a href="#fairness" class="nav-link" data-view="fairness">
+          <span class="nav-icon">⚖</span> Fairness
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="dot"></span> Model v1 · GBM + SMOTE
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- ============ New Application ============ -->
+      <section id="view-new" class="view">
+        <header class="view-header">
+          <div>
+            <h1>New Application</h1>
+            <p class="muted">Run a borrower through the four-stage eligibility funnel.</p>
+          </div>
+          <div class="preset-group">
+            <span class="muted small">Load sample:</span>
+            <button class="btn btn-ghost" data-preset="safe">Safe</button>
+            <button class="btn btn-ghost" data-preset="borderline">Borderline</button>
+            <button class="btn btn-ghost" data-preset="risky">Risky</button>
+          </div>
+        </header>
+
+        <div class="new-grid">
+          <form id="application-form" class="card form-card">
+            <div id="form-fields" class="form-grid"></div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submit-btn">Submit application</button>
+              <span id="form-error" class="form-error"></span>
+            </div>
+          </form>
+
+          <div id="decision-panel" class="decision-panel">
+            <div class="card empty-card" id="decision-empty">
+              <div class="empty-icon">▲</div>
+              <p>Submit an application to see the decision, risk band and model reasoning.</p>
+            </div>
+            <div id="decision-result" class="hidden">
+              <div class="card decision-card">
+                <div class="decision-top">
+                  <div>
+                    <div class="muted small">Decision</div>
+                    <div id="decision-label" class="decision-label"></div>
+                    <div id="decision-band" class="band-chip"></div>
+                  </div>
+                  <div class="gauge-wrap">
+                    <svg viewBox="0 0 120 70" class="gauge">
+                      <path d="M10 65 A 50 50 0 0 1 110 65" fill="none" stroke="var(--border)" stroke-width="10" stroke-linecap="round"/>
+                      <path id="gauge-arc" d="M10 65 A 50 50 0 0 1 110 65" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"/>
+                      <text id="gauge-value" x="60" y="58" text-anchor="middle" class="gauge-text">–</text>
+                    </svg>
+                    <div class="muted small center">Approval confidence</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>Eligibility funnel</h3>
+                <div id="funnel-stepper" class="stepper"></div>
+              </div>
+
+              <div class="card">
+                <h3>Model reasoning — top factors</h3>
+                <div id="reasoning-list" class="reasoning-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Queue ============ -->
+      <section id="view-queue" class="view hidden">
+        <header class="view-header">
+          <div>
+            <h1>Applications Queue</h1>
+            <p class="muted">Every scored application with its full audit trail.</p>
+          </div>
+          <div class="queue-controls">
+            <select id="status-filter" class="select">
+              <option value="">All statuses</option>
+              <option value="pending_review">Pending review</option>
+              <option value="auto_approved">Auto-approved</option>
+              <option value="auto_rejected">Auto-rejected</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <button id="refresh-queue" class="btn btn-ghost">Refresh</button>
+          </div>
+        </header>
+        <div class="card table-card">
+          <table class="table" id="queue-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Created</th><th>Status</th><th>Risk band</th>
+                <th>P(default)</th><th>Decision</th>
+              </tr>
+            </thead>
+            <tbody id="queue-body"></tbody>
+          </table>
+          <div class="pager">
+            <button id="prev-page" class="btn btn-ghost">‹ Prev</button>
+            <span id="page-label" class="muted small"></span>
+            <button id="next-page" class="btn btn-ghost">Next ›</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Metrics ============ -->
+      <section id="view-metrics" class="view hidden">
+        <header class="view-header">
+          <div>
+            <h1>Model Metrics</h1>
+            <p class="muted">Held-out test-set performance of the gradient-boosted model.</p>
+          </div>
+        </header>
+        <div id="metric-cards" class="metric-cards"></div>
+        <div class="charts-grid">
+          <div class="card">
+            <h3>GBM vs logistic baseline (test set)</h3>
+            <canvas id="baseline-chart" height="220"></canvas>
+          </div>
+          <div class="card">
+            <h3>Confusion matrix — GBM @ threshold</h3>
+            <div id="confusion-matrix" class="confusion"></div>
+          </div>
+          <div class="card">
+            <h3>Risk-band distribution (test set)</h3>
+            <canvas id="band-chart" height="220"></canvas>
+          </div>
+          <div class="card">
+            <h3>Business simulation</h3>
+            <div id="simulation-panel"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Fairness ============ -->
+      <section id="view-fairness" class="view hidden">
+        <header class="view-header">
+          <div>
+            <h1>Fairness Validation</h1>
+            <p class="muted">Group-level performance across income bands on the test set.</p>
+          </div>
+        </header>
+        <div class="charts-grid">
+          <div class="card wide">
+            <h3>Precision / recall / approval rate by income band</h3>
+            <canvas id="fairness-chart" height="200"></canvas>
+          </div>
+          <div class="card wide">
+            <h3>What is being checked, and why</h3>
+            <div id="fairness-explainer" class="prose"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        Demo system — all data is synthetic. No real customer data is used anywhere.
+      </footer>
+    </main>
+  </div>
+
+  <!-- Detail drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+  <aside id="drawer" class="drawer hidden">
+    <div class="drawer-header">
+      <h2 id="drawer-title">Application</h2>
+      <button id="drawer-close" class="btn btn-ghost">✕</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# Databases (recreated + seeded on boot)
+*.db
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# NOTE: ml/artifacts/ is deliberately COMMITTED so deployment never depends
+# on retraining. Do not add it here.

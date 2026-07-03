@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: creditlens
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_PATH
+        value: /tmp/creditlens.db

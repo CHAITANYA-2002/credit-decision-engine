@@ -1,0 +1,20 @@
+{
+  "age": 43,
+  "annual_income": 635106,
+  "employment_type": "salaried",
+  "employment_tenure_years": 6.6,
+  "credit_history_length_years": 7.3,
+  "num_open_accounts": 3,
+  "credit_utilization": 0.405,
+  "num_late_payments_12m": 0,
+  "repayment_history_score": 654,
+  "prior_defaults": 0,
+  "debt_to_income_ratio": 0.343,
+  "existing_emi_burden": 0.245,
+  "savings_balance": 166805.5,
+  "loan_amount": 280714.5,
+  "loan_term_months": 36,
+  "loan_purpose": "personal",
+  "residence_type": "owned",
+  "num_dependents": 1
+}

@@ -1,0 +1,23 @@
+{
+  "threshold": 0.599888,
+  "precision_target": 0.88,
+  "selected_on": "validation set (highest recall subject to precision >= target)",
+  "risk_bands": {
+    "LOW": [
+      0.0,
+      0.25
+    ],
+    "MEDIUM": [
+      0.25,
+      0.55
+    ],
+    "HIGH": [
+      0.55,
+      0.8
+    ],
+    "CRITICAL": [
+      0.8,
+      1.0
+    ]
+  }
+}
