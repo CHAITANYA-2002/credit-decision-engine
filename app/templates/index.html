@@ -10,198 +10,370 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">CL</div>
-        <div>
-          <div class="brand-name">CreditLens</div>
-          <div class="brand-sub">Loan Decisioning</div>
-        </div>
+  <a href="#content" class="skip-link">Skip to main content</a>
+
+  <!-- SVG sprite: professional stroke icons -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M12 12v6"/><path d="M9 15h6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 15v-3"/><path d="M12 15V7"/><path d="M17 15v-6"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v5"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <!-- ===================== Sidebar ===================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-header">
+        <a class="brand" href="#overview" aria-label="CreditLens home">
+          <span class="brand-mark">CL</span>
+          <span class="brand-text">
+            <span class="brand-name">CreditLens</span>
+            <span class="brand-sub">Loan Decisioning</span>
+          </span>
+        </a>
       </div>
+
       <nav class="nav">
-        <a href="#new" class="nav-link" data-view="new">
-          <span class="nav-icon">✦</span> New Application
+        <div class="nav-section"><span class="nav-section-label">Workspace</span></div>
+        <a href="#overview" class="nav-link" data-view="overview" title="Overview">
+          <svg class="icon"><use href="#i-overview"/></svg><span class="nav-text">Overview</span>
         </a>
-        <a href="#queue" class="nav-link" data-view="queue">
-          <span class="nav-icon">☰</span> Applications Queue
+        <a href="#new" class="nav-link" data-view="new" title="New Application">
+          <svg class="icon"><use href="#i-file-plus"/></svg><span class="nav-text">New Application</span>
         </a>
-        <a href="#metrics" class="nav-link" data-view="metrics">
-          <span class="nav-icon">◔</span> Model Metrics
+        <a href="#queue" class="nav-link" data-view="queue" title="Applications">
+          <svg class="icon"><use href="#i-list"/></svg><span class="nav-text">Applications</span>
+          <span class="nav-badge" id="nav-pending-badge" hidden>0</span>
         </a>
-        <a href="#fairness" class="nav-link" data-view="fairness">
-          <span class="nav-icon">⚖</span> Fairness
+        <div class="nav-section"><span class="nav-section-label">Model</span></div>
+        <a href="#metrics" class="nav-link" data-view="metrics" title="Model Metrics">
+          <svg class="icon"><use href="#i-chart"/></svg><span class="nav-text">Model Metrics</span>
+        </a>
+        <a href="#fairness" class="nav-link" data-view="fairness" title="Fairness">
+          <svg class="icon"><use href="#i-scale"/></svg><span class="nav-text">Fairness</span>
         </a>
       </nav>
+
       <div class="sidebar-footer">
-        <span class="dot"></span> Model v1 · GBM + SMOTE
+        <div class="model-chip" title="GradientBoosting + SMOTE, threshold 0.60">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="nav-text">Model v1 · GBM</span>
+        </div>
+        <button class="icon-btn sidebar-collapse" id="sidebar-toggle" aria-label="Collapse sidebar" title="Collapse sidebar">
+          <svg class="icon"><use href="#i-panel"/></svg>
+        </button>
       </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 
-    <main class="content">
-      <!-- ============ New Application ============ -->
-      <section id="view-new" class="view">
-        <header class="view-header">
-          <div>
-            <h1>New Application</h1>
-            <p class="muted">Run a borrower through the four-stage eligibility funnel.</p>
+    <!-- ===================== Main ===================== -->
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn topbar-menu" id="menu-toggle" aria-label="Open navigation menu">
+          <svg class="icon"><use href="#i-menu"/></svg>
+        </button>
+        <div class="topbar-title">
+          <h1 id="page-title">Overview</h1>
+          <span class="version-chip" title="CreditLens release">v1.0.0</span>
+        </div>
+        <div class="topbar-actions">
+          <div class="global-search">
+            <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="global-search" placeholder="Search applications…" aria-label="Search applications by id, status or band">
           </div>
-          <div class="preset-group">
-            <span class="muted small">Load sample:</span>
-            <button class="btn btn-ghost" data-preset="safe">Safe</button>
-            <button class="btn btn-ghost" data-preset="borderline">Borderline</button>
-            <button class="btn btn-ghost" data-preset="risky">Risky</button>
+          <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
+            <svg class="icon theme-icon-dark"><use href="#i-moon"/></svg>
+            <svg class="icon theme-icon-light"><use href="#i-sun"/></svg>
+          </button>
+          <button class="icon-btn" id="notifications-btn" aria-label="Notifications" title="Notifications">
+            <svg class="icon"><use href="#i-bell"/></svg>
+            <span class="notif-dot" id="notif-dot" hidden></span>
+          </button>
+          <a href="#new" class="btn btn-primary topbar-cta">
+            <svg class="icon icon-sm"><use href="#i-plus"/></svg><span>New application</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="content" id="content" tabindex="-1">
+
+        <!-- ============ Overview ============ -->
+        <section id="view-overview" class="view" aria-labelledby="page-title">
+          <div class="kpi-grid" id="kpi-grid">
+            <div class="card kpi-card skeleton-block" aria-hidden="true"></div>
+            <div class="card kpi-card skeleton-block" aria-hidden="true"></div>
+            <div class="card kpi-card skeleton-block" aria-hidden="true"></div>
+            <div class="card kpi-card skeleton-block" aria-hidden="true"></div>
+            <div class="card kpi-card skeleton-block" aria-hidden="true"></div>
+            <div class="card kpi-card skeleton-block" aria-hidden="true"></div>
           </div>
-        </header>
 
-        <div class="new-grid">
-          <form id="application-form" class="card form-card">
-            <div id="form-fields" class="form-grid"></div>
-            <div class="form-actions">
-              <button type="submit" class="btn btn-primary" id="submit-btn">Submit application</button>
-              <span id="form-error" class="form-error"></span>
+          <div class="overview-charts">
+            <div class="card chart-card">
+              <div class="card-header">
+                <h3>Portfolio by status</h3>
+                <span class="card-hint">Live database</span>
+              </div>
+              <div class="chart-box"><canvas id="ov-status-chart" role="img" aria-label="Applications by status"></canvas></div>
             </div>
-          </form>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h3>Risk-band distribution</h3>
+                <span class="card-hint">Scored applications</span>
+              </div>
+              <div class="chart-box"><canvas id="ov-band-chart" role="img" aria-label="Applications by risk band"></canvas></div>
+            </div>
+            <div class="card" id="system-health-card">
+              <div class="card-header"><h3>System health</h3></div>
+              <div id="system-health" class="health-list"></div>
+            </div>
+          </div>
 
-          <div id="decision-panel" class="decision-panel">
-            <div class="card empty-card" id="decision-empty">
-              <div class="empty-icon">▲</div>
-              <p>Submit an application to see the decision, risk band and model reasoning.</p>
+          <div class="overview-bottom">
+            <div class="card">
+              <div class="card-header">
+                <h3>Recent applications</h3>
+                <a href="#queue" class="card-link">View all</a>
+              </div>
+              <div class="table-scroll">
+                <table class="table table-compact">
+                  <thead><tr><th scope="col">ID</th><th scope="col">Status</th><th scope="col">Band</th><th scope="col" class="num">P(default)</th></tr></thead>
+                  <tbody id="ov-recent-body"></tbody>
+                </table>
+              </div>
             </div>
-            <div id="decision-result" class="hidden">
-              <div class="card decision-card">
-                <div class="decision-top">
-                  <div>
-                    <div class="muted small">Decision</div>
-                    <div id="decision-label" class="decision-label"></div>
-                    <div id="decision-band" class="band-chip"></div>
-                  </div>
-                  <div class="gauge-wrap">
-                    <svg viewBox="0 0 120 70" class="gauge">
-                      <path d="M10 65 A 50 50 0 0 1 110 65" fill="none" stroke="var(--border)" stroke-width="10" stroke-linecap="round"/>
-                      <path id="gauge-arc" d="M10 65 A 50 50 0 0 1 110 65" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"/>
-                      <text id="gauge-value" x="60" y="58" text-anchor="middle" class="gauge-text">–</text>
-                    </svg>
-                    <div class="muted small center">Approval confidence</div>
-                  </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Pending reviews</h3>
+                <span class="count-chip" id="ov-pending-count">0</span>
+              </div>
+              <div id="ov-pending-list" class="pending-list"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><h3>Recent audit activity</h3></div>
+              <div id="ov-audit-list" class="audit-feed"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ New Application ============ -->
+        <section id="view-new" class="view hidden" aria-labelledby="page-title">
+          <div class="new-grid">
+            <form id="application-form" class="card form-card" novalidate>
+              <div class="form-toolbar">
+                <div>
+                  <h2 class="form-title">Borrower application</h2>
+                  <p class="form-hint">All 18 underwriting inputs. Values are validated against the model schema.</p>
+                </div>
+                <div class="preset-group" role="group" aria-label="Load sample application">
+                  <span class="preset-label">Samples</span>
+                  <button type="button" class="btn btn-ghost btn-sm" data-preset="safe">Safe</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-preset="borderline">Borderline</button>
+                  <button type="button" class="btn btn-ghost btn-sm" data-preset="risky">Risky</button>
                 </div>
               </div>
-
-              <div class="card">
-                <h3>Eligibility funnel</h3>
-                <div id="funnel-stepper" class="stepper"></div>
+              <div id="form-fields"></div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">
+                  <span class="btn-label">Submit application</span>
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                </button>
+                <p id="form-error" class="form-error" role="alert"></p>
               </div>
+            </form>
 
-              <div class="card">
-                <h3>Model reasoning — top factors</h3>
-                <div id="reasoning-list" class="reasoning-list"></div>
+            <div id="decision-panel" class="decision-panel" aria-live="polite">
+              <div class="card empty-card" id="decision-empty">
+                <div class="empty-state">
+                  <svg class="icon empty-icon"><use href="#i-shield"/></svg>
+                  <h3>No decision yet</h3>
+                  <p>Submit an application — the funnel result, risk band and model reasoning will appear here. Try a sample to see each outcome.</p>
+                </div>
+              </div>
+              <div id="decision-result" class="hidden">
+                <div class="card decision-card" id="decision-card">
+                  <div class="decision-head">
+                    <div>
+                      <span class="eyebrow">Decision</span>
+                      <div id="decision-label" class="decision-label"></div>
+                      <div class="decision-meta">
+                        <span id="decision-band" class="band-chip"></span>
+                        <span id="decision-prob" class="decision-prob"></span>
+                      </div>
+                    </div>
+                    <div class="gauge-wrap">
+                      <svg viewBox="0 0 120 70" class="gauge" aria-hidden="true">
+                        <path d="M10 65 A 50 50 0 0 1 110 65" fill="none" class="gauge-track" stroke-width="10" stroke-linecap="round"/>
+                        <path id="gauge-arc" d="M10 65 A 50 50 0 0 1 110 65" fill="none" stroke-width="10" stroke-linecap="round"/>
+                        <text id="gauge-value" x="60" y="58" text-anchor="middle" class="gauge-text">–</text>
+                      </svg>
+                      <div class="gauge-caption">Approval confidence</div>
+                    </div>
+                  </div>
+                  <div class="decision-id" id="decision-id"></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header"><h3>Eligibility funnel</h3></div>
+                  <div id="funnel-stepper" class="stepper"></div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <h3>Model reasoning</h3>
+                    <span class="card-hint">Top contributing factors</span>
+                  </div>
+                  <div id="reasoning-list" class="reasoning-list"></div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- ============ Queue ============ -->
-      <section id="view-queue" class="view hidden">
-        <header class="view-header">
-          <div>
-            <h1>Applications Queue</h1>
-            <p class="muted">Every scored application with its full audit trail.</p>
+        <!-- ============ Queue ============ -->
+        <section id="view-queue" class="view hidden" aria-labelledby="page-title">
+          <div class="card table-card">
+            <div class="table-toolbar">
+              <div class="table-search">
+                <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <input type="search" id="queue-search" class="input" placeholder="Filter by id, status, band…" aria-label="Filter applications">
+              </div>
+              <div class="table-toolbar-right">
+                <label class="visually-hidden" for="status-filter">Filter by status</label>
+                <select id="status-filter" class="select">
+                  <option value="">All statuses</option>
+                  <option value="pending_review">Pending review</option>
+                  <option value="auto_approved">Auto-approved</option>
+                  <option value="auto_rejected">Auto-rejected</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                </select>
+                <button id="refresh-queue" class="btn btn-ghost" type="button">
+                  <svg class="icon icon-sm"><use href="#i-refresh"/></svg><span>Refresh</span>
+                </button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="table" id="queue-table">
+                <thead>
+                  <tr>
+                    <th scope="col" data-sort="id" aria-sort="none"><button class="th-sort" type="button">ID</button></th>
+                    <th scope="col" data-sort="created_at" aria-sort="descending"><button class="th-sort" type="button">Created</button></th>
+                    <th scope="col" data-sort="status" aria-sort="none"><button class="th-sort" type="button">Status</button></th>
+                    <th scope="col" data-sort="risk_band" aria-sort="none"><button class="th-sort" type="button">Risk band</button></th>
+                    <th scope="col" data-sort="risk_probability" class="num" aria-sort="none"><button class="th-sort" type="button">P(default)</button></th>
+                    <th scope="col" data-sort="decision" aria-sort="none"><button class="th-sort" type="button">Decision</button></th>
+                  </tr>
+                </thead>
+                <tbody id="queue-body"></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <div class="per-page">
+                <label for="per-page" class="muted small">Rows</label>
+                <select id="per-page" class="select select-sm">
+                  <option>10</option><option selected>20</option><option>50</option>
+                </select>
+              </div>
+              <span id="page-label" class="muted small" aria-live="polite"></span>
+              <div class="pager">
+                <button id="prev-page" class="btn btn-ghost btn-sm" type="button">‹ Prev</button>
+                <button id="next-page" class="btn btn-ghost btn-sm" type="button">Next ›</button>
+              </div>
+            </div>
           </div>
-          <div class="queue-controls">
-            <select id="status-filter" class="select">
-              <option value="">All statuses</option>
-              <option value="pending_review">Pending review</option>
-              <option value="auto_approved">Auto-approved</option>
-              <option value="auto_rejected">Auto-rejected</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </select>
-            <button id="refresh-queue" class="btn btn-ghost">Refresh</button>
-          </div>
-        </header>
-        <div class="card table-card">
-          <table class="table" id="queue-table">
-            <thead>
-              <tr>
-                <th>ID</th><th>Created</th><th>Status</th><th>Risk band</th>
-                <th>P(default)</th><th>Decision</th>
-              </tr>
-            </thead>
-            <tbody id="queue-body"></tbody>
-          </table>
-          <div class="pager">
-            <button id="prev-page" class="btn btn-ghost">‹ Prev</button>
-            <span id="page-label" class="muted small"></span>
-            <button id="next-page" class="btn btn-ghost">Next ›</button>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- ============ Metrics ============ -->
-      <section id="view-metrics" class="view hidden">
-        <header class="view-header">
-          <div>
-            <h1>Model Metrics</h1>
-            <p class="muted">Held-out test-set performance of the gradient-boosted model.</p>
+        <!-- ============ Metrics ============ -->
+        <section id="view-metrics" class="view hidden" aria-labelledby="page-title">
+          <div id="metric-cards" class="metric-cards"></div>
+          <div class="charts-grid">
+            <div class="card chart-card">
+              <div class="card-header">
+                <h3>GBM vs logistic baseline</h3>
+                <span class="card-hint">Held-out test set</span>
+              </div>
+              <div class="chart-box chart-tall"><canvas id="baseline-chart" role="img" aria-label="Model comparison chart"></canvas></div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h3>Confusion matrix</h3>
+                <span class="card-hint">GBM at decision threshold</span>
+              </div>
+              <div id="confusion-matrix" class="confusion"></div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h3>Risk-band distribution</h3>
+                <span class="card-hint">Test set</span>
+              </div>
+              <div class="chart-box chart-tall"><canvas id="band-chart" role="img" aria-label="Risk band distribution"></canvas></div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <h3>Business simulation</h3>
+                <span class="card-hint">Model vs rule-based approvals</span>
+              </div>
+              <div id="simulation-panel"></div>
+            </div>
           </div>
-        </header>
-        <div id="metric-cards" class="metric-cards"></div>
-        <div class="charts-grid">
-          <div class="card">
-            <h3>GBM vs logistic baseline (test set)</h3>
-            <canvas id="baseline-chart" height="220"></canvas>
-          </div>
-          <div class="card">
-            <h3>Confusion matrix — GBM @ threshold</h3>
-            <div id="confusion-matrix" class="confusion"></div>
-          </div>
-          <div class="card">
-            <h3>Risk-band distribution (test set)</h3>
-            <canvas id="band-chart" height="220"></canvas>
-          </div>
-          <div class="card">
-            <h3>Business simulation</h3>
-            <div id="simulation-panel"></div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- ============ Fairness ============ -->
-      <section id="view-fairness" class="view hidden">
-        <header class="view-header">
-          <div>
-            <h1>Fairness Validation</h1>
-            <p class="muted">Group-level performance across income bands on the test set.</p>
+        <!-- ============ Fairness ============ -->
+        <section id="view-fairness" class="view hidden" aria-labelledby="page-title">
+          <div class="charts-grid">
+            <div class="card chart-card wide">
+              <div class="card-header">
+                <h3>Precision / recall / approval rate by income band</h3>
+                <span class="card-hint">Held-out test set</span>
+              </div>
+              <div class="chart-box chart-tall"><canvas id="fairness-chart" role="img" aria-label="Fairness metrics by income band"></canvas></div>
+            </div>
+            <div class="card wide">
+              <div class="card-header"><h3>What is being checked, and why</h3></div>
+              <div id="fairness-explainer" class="prose"></div>
+            </div>
           </div>
-        </header>
-        <div class="charts-grid">
-          <div class="card wide">
-            <h3>Precision / recall / approval rate by income band</h3>
-            <canvas id="fairness-chart" height="200"></canvas>
-          </div>
-          <div class="card wide">
-            <h3>What is being checked, and why</h3>
-            <div id="fairness-explainer" class="prose"></div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <footer class="page-footer">
-        Demo system — all data is synthetic. No real customer data is used anywhere.
-      </footer>
-    </main>
+        <footer class="page-footer">
+          Demo system — all data is synthetic. No real customer data is used anywhere.
+        </footer>
+      </main>
+    </div>
   </div>
 
   <!-- Detail drawer -->
   <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
-  <aside id="drawer" class="drawer hidden">
+  <aside id="drawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
     <div class="drawer-header">
       <h2 id="drawer-title">Application</h2>
-      <button id="drawer-close" class="btn btn-ghost">✕</button>
+      <button id="drawer-close" class="icon-btn" aria-label="Close details">
+        <svg class="icon"><use href="#i-x"/></svg>
+      </button>
     </div>
     <div id="drawer-body" class="drawer-body"></div>
   </aside>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
 
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
