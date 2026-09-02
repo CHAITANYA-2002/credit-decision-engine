@@ -80,8 +80,12 @@ jobs:
           # blindly, so this does not use curl -f.
           code=000
           for _ in $(seq 1 30); do
+            # curl -w already prints 000 when it cannot connect, so a
+            # `|| echo 000` fallback appended a second one: the captured
+            # value was "000000", which is != "000", so the loop broke on
+            # attempt 1 before the container had started. Assign instead.
             code=$(curl -s -o /tmp/health.json -w '%{http_code}' \
-                     http://127.0.0.1:7860/api/health || echo 000)
+                     http://127.0.0.1:7860/api/health) || code=000
             if [ "$code" != "000" ]; then break; fi
             sleep 2
           done
