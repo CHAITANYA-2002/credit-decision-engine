@@ -39,7 +39,7 @@ All notable changes to CreditLens are documented here. The format follows
   during a request, with nothing naming the real cause. It is now caught at
   startup with a message that names both remedies.
 
-[1.1.0]: https://github.com/CHAITANYA-2002/creditlens/releases/tag/v1.1.0
+[1.1.0]: https://github.com/CHAITANYA-2002/credit-decision-engine/releases/tag/v1.1.0
 
 ## [1.0.0] - 2026-07-02
 
@@ -59,4 +59,4 @@ All notable changes to CreditLens are documented here. The format follows
 - Runtime and test dependencies were moved to security-fixed compatible pins;
   the model artifact was retrained under the pinned scikit-learn runtime.
 
-[1.0.0]: https://github.com/CHAITANYA-2002/creditlens/releases/tag/v1.0.0
+[1.0.0]: https://github.com/CHAITANYA-2002/credit-decision-engine/releases/tag/v1.0.0

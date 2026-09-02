@@ -5,7 +5,7 @@
 ![Python](https://img.shields.io/badge/python-3.11-blue)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9-orange)
 ![Flask](https://img.shields.io/badge/flask-3.1-black)
-![CI](https://github.com/CHAITANYA-2002/creditlens/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/CHAITANYA-2002/credit-decision-engine/actions/workflows/ci.yml/badge.svg)
 ![Tests](https://img.shields.io/badge/tests-31%20passed-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Data](https://img.shields.io/badge/data-100%25%20synthetic-lightgrey)
@@ -71,7 +71,7 @@ diagrams (request flow, state machine, DB schema):
 ## Quickstart
 
 ```bash
-git clone https://github.com/CHAITANYA-2002/creditlens.git
+git clone https://github.com/CHAITANYA-2002/credit-decision-engine.git
 cd creditlens
 python -m venv .venv
 # Windows: .venv\Scripts\activate
