@@ -46,13 +46,42 @@ def test_committed_artifacts_verify():
     assert manifest["feature_order"] == FEATURE_ORDER
 
 
+def test_checksums_ignore_line_ending_rewrites(tmp_path):
+    """git rewrites CRLF on checkout; the hash must not care.
+
+    CI caught this the first time the manifest shipped: the four JSON artifacts
+    hashed differently on Linux than on Windows, while model.joblib (binary)
+    did not.
+    """
+    lf = tmp_path / "a.json"
+    crlf = tmp_path / "b.json"
+    body = '{\n  "threshold": 0.6\n}\n'
+    lf.write_bytes(body.encode())
+    crlf.write_bytes(body.replace("\n", "\r\n").encode())
+
+    assert lf.read_bytes() != crlf.read_bytes()  # genuinely different on disk
+    assert provenance.sha256_file(str(lf)) == provenance.sha256_file(str(crlf))
+    assert provenance.artifact_size(str(lf)) == provenance.artifact_size(str(crlf))
+
+
+def test_binary_artifacts_are_hashed_byte_for_byte(tmp_path):
+    """Normalisation must never touch a pickle - it would corrupt the check."""
+    import hashlib
+
+    raw = tmp_path / "model.joblib"
+    payload = b"\x80\x04\r\n\x95binary"
+    raw.write_bytes(payload)
+    assert provenance.sha256_file(str(raw)) == hashlib.sha256(payload).hexdigest()
+    assert provenance.artifact_size(str(raw)) == len(payload)
+
+
 def test_manifest_covers_every_artifact():
     manifest = _manifest(DEFAULT_ARTIFACT_DIR)
     assert set(manifest["artifacts"]) == set(provenance.ARTIFACT_FILES)
     for name, entry in manifest["artifacts"].items():
         path = os.path.join(DEFAULT_ARTIFACT_DIR, name)
         assert entry["sha256"] == provenance.sha256_file(path)
-        assert entry["bytes"] == os.path.getsize(path)
+        assert entry["bytes"] == provenance.artifact_size(path)
 
 
 def test_recorded_training_version_matches_the_pickle():

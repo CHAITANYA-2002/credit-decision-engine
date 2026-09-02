@@ -78,13 +78,37 @@ class FeatureContractError(ArtifactError):
     """The feature schema drifted away from the one the model was trained on."""
 
 
+#: Artifacts git may rewrite on checkout. Their hashes are taken over
+#: newline-normalised bytes so the same content verifies on every platform.
+TEXT_ARTIFACT_SUFFIXES = (".json",)
+
+
 def sha256_file(path, chunk_size=1024 * 1024):
-    """SHA-256 of a file, streamed so a large model never loads into memory."""
+    """SHA-256 of an artifact, stable across platforms.
+
+    Binary artifacts are streamed byte for byte. Text artifacts are normalised
+    to LF first: git rewrites line endings on checkout, so a JSON file written
+    on Windows and read on Linux is byte-different despite identical content.
+    Hashing the raw bytes would make every manifest fail on the other platform
+    - which is exactly what CI caught the first time this shipped.
+    """
+    if path.lower().endswith(TEXT_ARTIFACT_SUFFIXES):
+        with open(path, "rb") as fh:
+            return hashlib.sha256(fh.read().replace(b"\r\n", b"\n")).hexdigest()
+
     digest = hashlib.sha256()
     with open(path, "rb") as fh:
         for chunk in iter(lambda: fh.read(chunk_size), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def artifact_size(path):
+    """Byte length as hashed - normalised for text artifacts, raw for binary."""
+    if path.lower().endswith(TEXT_ARTIFACT_SUFFIXES):
+        with open(path, "rb") as fh:
+            return len(fh.read().replace(b"\r\n", b"\n"))
+    return os.path.getsize(path)
 
 
 def _version(package):
@@ -157,7 +181,7 @@ def build_manifest(artifact_dir, feature_order, *, seed=None, dataset_rows=None,
         path = os.path.join(artifact_dir, name)
         if not os.path.isfile(path):
             raise ArtifactMissingError(f"cannot build manifest: {path} does not exist")
-        checksums[name] = {"sha256": sha256_file(path), "bytes": os.path.getsize(path)}
+        checksums[name] = {"sha256": sha256_file(path), "bytes": artifact_size(path)}
 
     return {
         "schema_version": 1,

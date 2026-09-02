@@ -72,11 +72,33 @@ jobs:
         run: docker build -t creditlens:${{ github.sha }} .
       - name: Container serves a healthy model
         run: |
+          set -o pipefail
           docker run -d --name creditlens -p 7860:7860 creditlens:${{ github.sha }}
+
+          # Poll until the endpoint answers at all. A degraded instance replies
+          # 503 with the reason, which is worth capturing rather than retrying
+          # blindly, so this does not use curl -f.
+          code=000
           for _ in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:7860/api/health > /tmp/health.json; then break; fi
+            code=$(curl -s -o /tmp/health.json -w '%{http_code}' \
+                     http://127.0.0.1:7860/api/health || echo 000)
+            if [ "$code" != "000" ]; then break; fi
             sleep 2
           done
-          cat /tmp/health.json
-          grep -q '"status": "ok"' /tmp/health.json
+
+          echo "HTTP $code"
+          cat /tmp/health.json || true
+
+          if [ "$code" != "200" ]; then
+            echo "::error::container is not serving a healthy model (HTTP $code)"
+            docker logs creditlens || true
+            docker rm -f creditlens
+            exit 1
+          fi
+
+          # Parse the JSON rather than grepping it: Flask emits compact JSON,
+          # so a literal '"status": "ok"' with a space never matches. Also
+          # asserts the served model's training and runtime versions agree.
+          python -c "import json; h = json.load(open('/tmp/health.json')); assert h['status'] == 'ok', h; assert h['model_loaded'] is True, h; m = h['model']; assert m['trained_with']['scikit-learn'] == m['running_with']['scikit-learn'], m; print('healthy:', m['model_class'], 'sha', m['model_sha256'][:12])"
+
           docker rm -f creditlens

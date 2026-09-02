@@ -1,0 +1,11 @@
+# Artifact checksums are recorded in ml/artifacts/manifest.json. Git rewriting
+# line endings on checkout would change those bytes and fail the integrity
+# check on a different platform, so the JSON artifacts are pinned to LF and the
+# model is marked binary.
+* text=auto eol=lf
+
+ml/artifacts/*.json text eol=lf
+*.joblib  binary
+*.pkl     binary
+*.db      binary
+*.png     binary

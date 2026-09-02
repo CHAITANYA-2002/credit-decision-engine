@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "app_version": "1.0.0",
+  "app_version": "1.1.0",
   "trained_at": "2026-07-02T17:20:16+00:00",
   "training_seed": 42,
   "dataset_rows": 20000,
@@ -38,20 +38,20 @@
       "bytes": 704851
     },
     "threshold.json": {
-      "sha256": "f1ddb653016ceaaa632baa55449a33cef38b6e3ae59807202f13cad1cfa62d55",
-      "bytes": 359
+      "sha256": "d58777fb980f987081c0551179276c14ef0c521e01f70983c44b58e32792f2c7",
+      "bytes": 337
     },
     "metrics.json": {
-      "sha256": "0f5a2495ccb17db4e9dae84677869c0600069859dacbb457765e10774d29fb65",
-      "bytes": 1562
+      "sha256": "56fa47ca239217794f6e71a31bd82922f59212e0933aa614f1b3f98043e1557f",
+      "bytes": 1500
     },
     "fairness_report.json": {
-      "sha256": "7ababa2057010e17023309b1f38f74852b837a9d7a61eeda59c783d2f2402653",
-      "bytes": 786
+      "sha256": "e9056d15996a0b70094dae2c359a5ff4dec0aeee63325e27fcdf5da6e426f8ee",
+      "bytes": 754
     },
     "feature_baselines.json": {
-      "sha256": "e7870851bbc5b8d0aab665876f31396fd15f7f72b9b17ec99419c837f6347e90",
-      "bytes": 541
+      "sha256": "87bb0e503f81a426b52f01e77e4968948427c397e7f4efb7d503b8be567da9d8",
+      "bytes": 522
     }
   }
 }
