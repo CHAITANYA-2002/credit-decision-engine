@@ -12,7 +12,19 @@ def _post(client, path, payload):
 def test_health(client):
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.get_json() == {"status": "ok", "model_loaded": True}
+    body = response.get_json()
+    assert body["status"] == "ok"
+    assert body["model_loaded"] is True
+
+
+def test_health_reports_model_provenance(client):
+    """Health must say WHICH model is serving, not just that one loaded."""
+    model = client.get("/api/health").get_json()["model"]
+    assert model["model_class"] == "GradientBoostingClassifier"
+    assert model["training_seed"] == 42
+    assert len(model["model_sha256"]) == 64
+    # The whole point of the manifest: these two must agree.
+    assert model["trained_with"]["scikit-learn"] == model["running_with"]["scikit-learn"]
 
 
 def test_score_happy_path(client):
@@ -165,3 +177,36 @@ def test_rate_limit_enforced(tmp_path):
     body_429 = client.post("/api/score", data="x",
                            content_type="application/json").get_json()
     assert body_429["error_code"] == "RATE_LIMITED"
+
+
+def test_demo_seeding_populates_the_queue(tmp_path):
+    """The seeded demo data is what every deployment shows on first load."""
+    from app import create_app
+
+    app = create_app({
+        "DATABASE_PATH": str(tmp_path / "seeded.db"),
+        "SEED_DEMO_DATA": True,
+        "RATELIMIT_ENABLED": False,
+        "TESTING": True,
+    })
+    client = app.test_client()
+    body = client.get("/api/applications").get_json()
+    assert body["total"] > 0
+    assert {row["status"] for row in body["items"]} <= {
+        "auto_approved", "auto_rejected", "pending_review", "approved", "rejected",
+    }
+
+
+def test_demo_seeding_is_idempotent(tmp_path):
+    """Restarting the container must not duplicate the demo queue."""
+    from app import create_app
+
+    config = {
+        "DATABASE_PATH": str(tmp_path / "twice.db"),
+        "SEED_DEMO_DATA": True,
+        "RATELIMIT_ENABLED": False,
+        "TESTING": True,
+    }
+    first = create_app(dict(config)).test_client().get("/api/applications").get_json()["total"]
+    second = create_app(dict(config)).test_client().get("/api/applications").get_json()["total"]
+    assert first == second

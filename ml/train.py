@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime, timezone
 
 import joblib
 import numpy as np
@@ -37,9 +38,21 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from ml import provenance  # noqa: E402
 from ml.features import CATEGORICAL_FEATURES, FEATURE_ORDER, NUMERIC_FEATURES  # noqa: E402
 
 ARTIFACT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "artifacts")
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _app_version():
+    """The release these artifacts belong to, from the VERSION file."""
+    try:
+        with open(os.path.join(REPO_ROOT, "VERSION")) as fh:
+            return fh.read().strip()
+    except OSError:
+        return None
+
 
 RISK_BANDS = {
     "LOW": [0.0, 0.25],
@@ -290,6 +303,23 @@ def main():
         json.dump(fairness, fh, indent=2)
     with open(os.path.join(ARTIFACT_DIR, "feature_baselines.json"), "w") as fh:
         json.dump(baselines, fh, indent=2)
+
+    # --- Provenance manifest -------------------------------------------------
+    # Written last, after every artifact exists, so its checksums describe the
+    # finished set. ModelBundle refuses to load artifacts this does not match.
+    manifest = provenance.build_manifest(
+        ARTIFACT_DIR,
+        FEATURE_ORDER,
+        seed=args.seed,
+        dataset_rows=int(len(df)),
+        model_class=type(gbm.steps[-1][1]).__name__,
+        app_version=_app_version(),
+        trained_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        sklearn_version=provenance.pickled_sklearn_version(
+            os.path.join(ARTIFACT_DIR, "model.joblib")
+        ),
+    )
+    provenance.write_manifest(ARTIFACT_DIR, manifest)
 
     print("\n=== FINAL (test set) ===")
     print(f"GBM      precision {gbm_metrics['precision']:.4f}  recall {gbm_metrics['recall']:.4f}  "

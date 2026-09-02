@@ -17,6 +17,19 @@
 | Decision threshold | 0.5999 — highest-recall threshold with validation precision ≥ 0.88 (target set slightly above the 0.87 claim to absorb validation→test slippage) |
 | Version / reproducibility | Everything derives from `--seed 42`; retraining from scratch reproduces these artifacts bit-for-bit |
 
+## Provenance and reproducibility
+
+`ml/artifacts/manifest.json` records exactly what produced the served model:
+the training seed, dataset size, model class, the full feature order, the
+library versions (with scikit-learn read out of the pickle stream itself), and
+a SHA-256 for every artifact.
+
+`ModelBundle` refuses to load artifacts that do not match the running
+environment, so a scored decision can always be traced to a specific,
+verified model. Run `python -m ml.provenance` to print the provenance of the
+currently committed artifacts. See [ARCHITECTURE.md](ARCHITECTURE.md) for the
+enforcement path.
+
 ## Intended use
 
 Portfolio demonstration of: gradient-boosted credit scoring, SMOTE handling of

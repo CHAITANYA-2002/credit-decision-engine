@@ -17,29 +17,83 @@ app and the funnel share one loader and never duplicate preprocessing.
 
 import json
 import os
+import warnings
 
 import joblib
 import pandas as pd
 
+from ml import provenance
 from ml.features import FEATURE_ORDER
 
-ARTIFACT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "artifacts")
+DEFAULT_ARTIFACT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "artifacts")
+
+#: Deployments that mount artifacts outside the image set CREDITLENS_ARTIFACT_DIR.
+ARTIFACT_DIR_ENV = "CREDITLENS_ARTIFACT_DIR"
+
+
+def resolve_artifact_dir():
+    """Where artifacts live, resolved fresh so the env var is honoured."""
+    return os.environ.get(ARTIFACT_DIR_ENV) or DEFAULT_ARTIFACT_DIR
+
+
+#: Kept for callers that import the constant directly.
+ARTIFACT_DIR = DEFAULT_ARTIFACT_DIR
 
 
 class ModelBundle:
     """Model pipeline + threshold + band boundaries + explanation baselines.
 
     Load once at app startup (see app/__init__.py), never per request.
+
+    Loading is gated on :mod:`ml.provenance`: the manifest must exist, the
+    runtime scikit-learn must match the one that trained the pipeline, every
+    artifact must hash to its recorded checksum, and the live feature schema
+    must match the trained one. A failure raises `ArtifactError` here rather
+    than an opaque AttributeError inside sklearn during a request.
     """
 
-    def __init__(self, artifact_dir=ARTIFACT_DIR):
-        self.pipeline = joblib.load(os.path.join(artifact_dir, "model.joblib"))
+    def __init__(self, artifact_dir=None, verify=True):
+        artifact_dir = artifact_dir or resolve_artifact_dir()
+        self.artifact_dir = artifact_dir
+        self.manifest = provenance.verify(artifact_dir, FEATURE_ORDER, strict=verify)
+        self.pipeline = self._load_pipeline(artifact_dir)
         with open(os.path.join(artifact_dir, "threshold.json")) as fh:
             config = json.load(fh)
         self.threshold = config["threshold"]
         self.risk_bands = config["risk_bands"]
         with open(os.path.join(artifact_dir, "feature_baselines.json")) as fh:
             self.baselines = json.load(fh)
+
+    @staticmethod
+    def _load_pipeline(artifact_dir):
+        """Unpickle the model, treating a version warning as a hard failure.
+
+        The manifest check above normally catches skew first. This is the
+        backstop for artifacts that predate the manifest or were produced by a
+        fork: scikit-learn's own warning says results may be invalid, which is
+        not something to log and continue past.
+        """
+        path = os.path.join(artifact_dir, "model.joblib")
+        try:
+            from sklearn.exceptions import InconsistentVersionWarning
+        except ImportError:  # pragma: no cover - sklearn < 1.3
+            return joblib.load(path)
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", InconsistentVersionWarning)
+            try:
+                return joblib.load(path)
+            except InconsistentVersionWarning as warning:
+                raise provenance.ArtifactCompatibilityError(
+                    f"{path} was pickled by an incompatible scikit-learn: {warning}. "
+                    "Run `pip install -r requirements.txt`, or retrain with "
+                    "`python ml/train.py --data data/borrowers.csv --seed 42`."
+                ) from warning
+
+    @property
+    def provenance(self):
+        """Compact training/runtime provenance for /api/health and the UI."""
+        return provenance.summary(self.manifest)
 
     # -- scoring ----------------------------------------------------------
 

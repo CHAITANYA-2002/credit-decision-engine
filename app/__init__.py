@@ -30,13 +30,30 @@ def create_app(config=None):
         app.config.update(config)
 
     # --- load model + reports once ---------------------------------------
-    from ml.explain import ARTIFACT_DIR, ModelBundle
+    # A bad artifact set must not take the process down: the container would
+    # crash-loop with the reason buried in logs nobody reads. Instead the app
+    # boots, /api/health reports "degraded" with the exact cause, and every
+    # scoring endpoint returns 503 until it is fixed.
+    from ml.explain import ModelBundle, resolve_artifact_dir
+    from ml.provenance import ArtifactError
 
-    app.extensions["model_bundle"] = ModelBundle()
-    with open(os.path.join(ARTIFACT_DIR, "metrics.json")) as fh:
-        app.extensions["model_metrics"] = json.load(fh)
-    with open(os.path.join(ARTIFACT_DIR, "fairness_report.json")) as fh:
-        app.extensions["fairness_report"] = json.load(fh)
+    artifacts = app.config.get("ARTIFACT_DIR") or resolve_artifact_dir()
+    app.config["ARTIFACT_DIR"] = artifacts
+    app.extensions["model_error"] = None
+    try:
+        app.extensions["model_bundle"] = ModelBundle(artifacts)
+        with open(os.path.join(artifacts, "metrics.json")) as fh:
+            app.extensions["model_metrics"] = json.load(fh)
+        with open(os.path.join(artifacts, "fairness_report.json")) as fh:
+            app.extensions["fairness_report"] = json.load(fh)
+    except (ArtifactError, OSError, json.JSONDecodeError) as error:
+        if app.config.get("FAIL_FAST_ON_ARTIFACT_ERROR"):
+            raise
+        app.extensions["model_error"] = f"{type(error).__name__}: {error}"
+        app.extensions["model_metrics"] = None
+        app.extensions["fairness_report"] = None
+        print(f"[creditlens] model unavailable — serving in degraded mode\n{error}",
+              file=sys.stderr)
 
     # --- database ----------------------------------------------------------
     from app import db as db_module

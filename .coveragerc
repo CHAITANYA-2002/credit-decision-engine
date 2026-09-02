@@ -1,0 +1,17 @@
+[run]
+branch = False
+source = app,ml
+omit =
+    # Offline training entry point. It is a CLI script, not part of the served
+    # application; it is exercised by the retrain path in CI and by
+    # ml/artifacts/manifest.json, which records the run that produced the
+    # shipped model. Unit-testing a 10-minute grid search would be theatre.
+    ml/train.py
+
+[report]
+show_missing = True
+skip_covered = False
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
+    raise NotImplementedError

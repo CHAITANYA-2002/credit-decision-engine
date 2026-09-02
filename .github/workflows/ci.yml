@@ -27,11 +27,41 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -m pip install pip-audit==2.10.1
+          python -m pip install pip-audit==2.10.1 pytest-cov==7.1.0
+      - name: Verify model artifacts
+        # Fails if the committed model was trained on a different scikit-learn,
+        # if any artifact no longer matches its checksum, or if ml/features.py
+        # drifted from the trained schema.
+        run: python -m ml.provenance
       - name: Test
-        run: pytest -q
+        run: pytest -q --cov=app --cov=ml --cov-report=term-missing --cov-fail-under=88
       - name: Audit dependencies
         run: python -m pip_audit -r requirements.txt
+
+  artifact-guard:
+    # Proves the compatibility gate actually fires. Without this the guard could
+    # silently stop working and nothing would notice until a deploy broke.
+    name: Guard rejects a mismatched runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install a deliberately mismatched scikit-learn
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install "scikit-learn==1.5.2"
+      - name: Artifact check must fail
+        run: |
+          if python -m ml.provenance; then
+            echo "::error::the artifact guard did not reject a mismatched scikit-learn"
+            exit 1
+          fi
+          echo "guard correctly rejected the mismatched runtime"
 
   docker:
     runs-on: ubuntu-latest
@@ -40,3 +70,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build image
         run: docker build -t creditlens:${{ github.sha }} .
+      - name: Container serves a healthy model
+        run: |
+          docker run -d --name creditlens -p 7860:7860 creditlens:${{ github.sha }}
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:7860/api/health > /tmp/health.json; then break; fi
+            sleep 2
+          done
+          cat /tmp/health.json
+          grep -q '"status": "ok"' /tmp/health.json
+          docker rm -f creditlens

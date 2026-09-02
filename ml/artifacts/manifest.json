@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "app_version": "1.0.0",
+  "trained_at": "2026-07-02T17:20:16+00:00",
+  "training_seed": 42,
+  "dataset_rows": 20000,
+  "model_class": "GradientBoostingClassifier",
+  "versions": {
+    "python": "3.11.9",
+    "scikit-learn": "1.9.0",
+    "numpy": "1.25.2",
+    "pandas": "2.1.0",
+    "joblib": "1.5.3"
+  },
+  "feature_order": [
+    "age",
+    "annual_income",
+    "employment_type",
+    "employment_tenure_years",
+    "credit_history_length_years",
+    "num_open_accounts",
+    "credit_utilization",
+    "num_late_payments_12m",
+    "repayment_history_score",
+    "prior_defaults",
+    "debt_to_income_ratio",
+    "existing_emi_burden",
+    "savings_balance",
+    "loan_amount",
+    "loan_term_months",
+    "loan_purpose",
+    "residence_type",
+    "num_dependents"
+  ],
+  "artifacts": {
+    "model.joblib": {
+      "sha256": "287a3f6047a5d47aaf5be0a560d284bfed1d585fc2ce7ff95f2d8707eb0efc37",
+      "bytes": 704851
+    },
+    "threshold.json": {
+      "sha256": "f1ddb653016ceaaa632baa55449a33cef38b6e3ae59807202f13cad1cfa62d55",
+      "bytes": 359
+    },
+    "metrics.json": {
+      "sha256": "0f5a2495ccb17db4e9dae84677869c0600069859dacbb457765e10774d29fb65",
+      "bytes": 1562
+    },
+    "fairness_report.json": {
+      "sha256": "7ababa2057010e17023309b1f38f74852b837a9d7a61eeda59c783d2f2402653",
+      "bytes": 786
+    },
+    "feature_baselines.json": {
+      "sha256": "e7870851bbc5b8d0aab665876f31396fd15f7f72b9b17ec99419c837f6347e90",
+      "bytes": 541
+    }
+  }
+}

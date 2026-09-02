@@ -123,6 +123,41 @@ CREATE TABLE audit_log (
 | risk_scoring | `RISK_ACCEPTABLE`, `RISK_HIGH_REVIEW`, `RISK_CRITICAL` |
 | officer_review | `REVIEW_PENDING`, `REVIEW_APPROVED`, `REVIEW_REJECTED`, `REVIEW_NOT_REQUIRED` |
 
+## Artifact governance
+
+The trained pipeline is committed, so the boundary between "what the code
+expects" and "what the artifact provides" has to be enforced somewhere.
+`ml/provenance.py` is that boundary.
+
+```text
+ml/train.py
+  ├─ writes model.joblib, threshold.json, metrics.json,
+  │            fairness_report.json, feature_baselines.json
+  └─ writes manifest.json  ← last, so its checksums describe the finished set
+                             (versions, seed, feature order, SHA-256 per file)
+
+app factory
+  └─ ModelBundle(artifact_dir)
+       ├─ provenance.verify()        compatibility · integrity · feature contract
+       │      └─ raises ArtifactError → app boots DEGRADED, /api/health 503
+       └─ joblib.load() with InconsistentVersionWarning escalated to an error
+              (backstop for artifacts predating the manifest)
+```
+
+Three failure classes, all caught before a single request is served:
+
+| Class | Exception | Cause |
+|---|---|---|
+| compatibility | `ArtifactCompatibilityError` | runtime scikit-learn `MAJOR.MINOR` differs from the training one |
+| integrity | `ArtifactIntegrityError` | an artifact no longer matches its recorded SHA-256 |
+| contract drift | `FeatureContractError` | `ml/features.FEATURE_ORDER` changed since training |
+
+The scikit-learn version is recovered by scanning the pickle **stream** for the
+`_sklearn_version` stamp rather than reading the loaded object: scikit-learn
+pops that key in `__setstate__`, so a loaded estimator no longer carries it, and
+unpickling to read metadata would execute the payload before the compatibility
+check has passed.
+
 ## Design decisions
 
 - **App factory + module-level limiter** — standard Flask pattern; tests build
@@ -133,3 +168,10 @@ CREATE TABLE audit_log (
   `@login_required` decorator or API-key middleware a one-file change.
 - **SQLite** — deliberate: zero-dependency persistence that survives within a
   container run and reseeds demo data on a fresh boot.
+- **Degrade, don't crash-loop** — an unusable artifact set leaves the app
+  running with `/api/health` returning `503` and the exact cause. A container
+  that exits on boot buries the reason in logs; one that answers "here is what
+  is wrong and here is the fix" does not. `FAIL_FAST_ON_ARTIFACT_ERROR=1` opts
+  into the opposite behaviour where an orchestrator prefers it.
+- **Artifact checksums over trust** — the model is a committed binary; a
+  manifest of SHA-256 hashes turns "probably intact" into a verified fact.

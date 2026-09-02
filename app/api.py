@@ -5,6 +5,7 @@ Rate limits: 30/minute on scoring endpoints, 120/minute globally (see
 app/__init__.py).
 """
 
+import functools
 import json
 import time
 
@@ -23,6 +24,29 @@ def _bundle():
     return current_app.extensions["model_bundle"]
 
 
+def requires_model(view):
+    """Return 503 instead of crashing when the artifacts failed to load.
+
+    The app deliberately boots without a model so the failure is observable at
+    /api/health rather than as a container crash-loop. Endpoints that cannot
+    work without it say so explicitly.
+    """
+
+    @functools.wraps(view)
+    def wrapper(*args, **kwargs):
+        error = current_app.extensions.get("model_error")
+        if error:
+            return _error(
+                503,
+                "MODEL_UNAVAILABLE",
+                "The scoring model is not loaded. See GET /api/health for details.",
+                details=error,
+            )
+        return view(*args, **kwargs)
+
+    return wrapper
+
+
 def _error(status, error_code, message, details=None):
     body = {"error_code": error_code, "message": message}
     if details is not None:
@@ -36,6 +60,7 @@ def _error(status, error_code, message, details=None):
 
 @api_bp.route("/applications", methods=["POST"])
 @limiter.limit("30 per minute")
+@requires_model
 def create_application():
     payload = request.get_json(silent=True)
     if payload is None:
@@ -52,6 +77,7 @@ def create_application():
 
 @api_bp.route("/score", methods=["POST"])
 @limiter.limit("30 per minute")
+@requires_model
 def score():
     """Stateless real-time scoring — nothing is persisted."""
     payload = request.get_json(silent=True)
@@ -162,6 +188,7 @@ def samples():
 # ---------------------------------------------------------------------------
 
 @api_bp.route("/metrics", methods=["GET"])
+@requires_model
 def metrics():
     bundle = _bundle()
     db = get_db()
@@ -185,4 +212,25 @@ def metrics():
 
 @api_bp.route("/health", methods=["GET"])
 def health():
-    return jsonify({"status": "ok", "model_loaded": "model_bundle" in current_app.extensions})
+    """Liveness plus the exact reason the model is unusable, when it is.
+
+    Returns 200 when healthy and 503 when degraded, so a container orchestrator
+    or Render health check fails the instance instead of routing traffic to one
+    that cannot score.
+    """
+    error = current_app.extensions.get("model_error")
+    if error:
+        body = {
+            "status": "degraded",
+            "model_loaded": False,
+            "error": error,
+            "remedy": "Match the pinned environment (pip install -r requirements.txt) "
+                      "or retrain (python ml/train.py --data data/borrowers.csv --seed 42).",
+        }
+        return jsonify(body), 503
+
+    return jsonify({
+        "status": "ok",
+        "model_loaded": True,
+        "model": _bundle().provenance,
+    })

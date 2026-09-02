@@ -122,7 +122,7 @@ a `429` returns `error_code: RATE_LIMITED`.
 | POST | `/api/applications/<id>/review` | Officer decision `{action: approve\|reject, note}`; only valid from `pending_review` (else `409`). |
 | GET | `/api/metrics` | Offline metrics + fairness report + live DB counts. |
 | GET | `/api/samples` | Safe / borderline / risky form presets. |
-| GET | `/api/health` | Health check. |
+| GET | `/api/health` | `200` with model provenance when servable; `503` with the cause and remedy when the artifacts cannot be loaded. |
 
 ## Project structure
 
@@ -136,8 +136,10 @@ creditlens/
 │   ├── features.py         # single source of truth: schema, ranges, validation
 │   ├── train.py            # split → SMOTE → grid search → threshold → reports
 │   ├── explain.py          # ModelBundle + per-decision reasoning
+│   ├── provenance.py       # artifact manifest, checksums, compatibility gate
 │   └── artifacts/          # model.joblib, threshold.json, metrics.json,
-│                           # fairness_report.json (committed on purpose)
+│                           # fairness_report.json, manifest.json
+│                           # (committed on purpose)
 ├── app/
 │   ├── __init__.py         # app factory; model loaded once at startup
 │   ├── api.py              # JSON API blueprint
@@ -146,9 +148,81 @@ creditlens/
 │   ├── db.py               # SQLite schema + connection handling
 │   ├── samples.py          # demo presets + first-boot seed data
 │   ├── static/ templates/  # loan-officer dashboard (vanilla JS + Chart.js)
-├── tests/                  # pytest: data gen, pipeline, funnel, API
+├── tests/                  # pytest: data gen, pipeline, funnel, API, provenance
 └── docs/                   # ARCHITECTURE.md, MODEL_CARD.md
 ```
+
+## Model artifact governance
+
+The trained pipeline is committed so a deployment never depends on retraining.
+That creates a failure mode worth taking seriously: **a pickled scikit-learn
+pipeline is only valid under the version that created it.**
+
+Get that wrong and scikit-learn emits a warning nobody reads, loading appears to
+succeed, and the request fails later with
+
+```text
+AttributeError: 'ColumnTransformer' object has no attribute '_name_to_fitted_passthrough'
+```
+
+six frames inside sklearn. Nothing in that message says "your runtime and your
+model disagree". This was reproduced on a machine with scikit-learn 1.3.0
+against artifacts trained on 1.9.0.
+
+`ml/train.py` therefore writes a `manifest.json` next to the artifacts, and
+`ModelBundle` verifies it before loading anything:
+
+| Check | Catches |
+|---|---|
+| scikit-learn `MAJOR.MINOR` match | a runtime that cannot load the pickle |
+| SHA-256 per artifact | partial checkout, corrupted download, hand-edited threshold |
+| `FEATURE_ORDER` match | `ml/features.py` drifting from the trained schema — the model would silently receive the wrong columns |
+| Completeness | a missing artifact or manifest |
+
+The recorded scikit-learn version is read **out of the pickle stream itself**,
+not from the ambient runtime, so the manifest stays truthful even if it is
+regenerated elsewhere. The stream is scanned as bytes rather than unpickled —
+this runs before the compatibility check has passed.
+
+```bash
+python -m ml.provenance     # verify + print provenance; exits non-zero on failure
+```
+
+```json
+{
+  "app_version": "1.1.0",
+  "trained_at": "2026-07-02T17:20:16+00:00",
+  "training_seed": 42,
+  "dataset_rows": 20000,
+  "model_class": "GradientBoostingClassifier",
+  "trained_with": { "python": "3.11.9", "scikit-learn": "1.9.0", "numpy": "1.25.2" },
+  "running_with": { "python": "3.11.9", "scikit-learn": "1.9.0", "numpy": "1.25.2" },
+  "model_sha256": "287a3f6047a5d47aaf5be0a560d284bfed1d585fc2ce7ff95f2d8707eb0efc37"
+}
+```
+
+On a mismatch the app **still boots**, because a crash-looping container hides
+the reason in logs nobody reads. Instead `/api/health` returns `503` naming the
+cause and the fix, scoring endpoints return a structured
+`503 MODEL_UNAVAILABLE`, and the read-only endpoints keep working:
+
+```json
+{
+  "status": "degraded",
+  "model_loaded": false,
+  "error": "ArtifactCompatibilityError: scikit-learn: artifacts were built with 1.9.0, this runtime has 1.3.0",
+  "remedy": "Match the pinned environment (pip install -r requirements.txt) or retrain (python ml/train.py --data data/borrowers.csv --seed 42)."
+}
+```
+
+Operators who prefer a crash-loop to a degraded instance set
+`FAIL_FAST_ON_ARTIFACT_ERROR=1`. Deployments mounting artifacts outside the
+image set `CREDITLENS_ARTIFACT_DIR`.
+
+CI enforces all of it two ways: `python -m ml.provenance` runs on every push,
+and a dedicated job installs a **deliberately mismatched** scikit-learn and
+fails if the guard does *not* reject it — so the guard cannot quietly stop
+working.
 
 ## Deploy
 
